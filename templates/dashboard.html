@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ academy_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body class="app-body">
+  <header class="mobile-bar">
+    <button class="hamburger" id="hamburger" type="button" aria-label="Menyu" aria-expanded="false" aria-controls="sidebar">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+    <a class="brand-lockup" href="{{ url_for('dashboard') }}">
+      <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ academy_name }}">
+      <span>{{ academy_name }}</span>
+    </a>
+  </header>
+
+  <div class="menu-backdrop" id="menu-backdrop" hidden></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <a class="brand-lockup" href="{{ url_for('dashboard') }}">
+        <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ academy_name }}">
+        <span>{{ academy_name }}</span>
+      </a>
+      <button class="sidebar-close" id="sidebar-close" type="button" aria-label="Yopish">×</button>
+    </div>
+    <nav class="menu" id="menu">
+      {% if is_admin %}
+        <button data-panel="students" class="menu-item active">O'quvchilar ro'yxati</button>
+        <button data-panel="homework" class="menu-item">Baholash</button>
+        <button data-panel="donate" class="menu-item">Donat</button>
+        <button data-panel="chat" class="menu-item">Chat</button>
+        <button data-panel="profile" class="menu-item">Shaxsiy kabinet</button>
+      {% else %}
+        <button data-panel="lessons" class="menu-item active">Video darslar</button>
+        <button data-panel="ratings" class="menu-item">Baholar</button>
+        <button data-panel="donate" class="menu-item">Donat</button>
+        <button data-panel="chat" class="menu-item">Chat</button>
+        <button data-panel="profile" class="menu-item">Shaxsiy kabinet</button>
+      {% endif %}
+    </nav>
+    <a class="logout" href="{{ url_for('logout') }}">Chiqish</a>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">{% if is_admin %}Admin panel{% else %}O'quvchi panel{% endif %}</p>
+        <h1>{{ user.name or user.email }}</h1>
+      </div>
+      <div class="profile-pill">
+        {% if user.avatar %}
+          <img src="{{ url_for('avatar', filename=user.avatar) }}" alt="">
+        {% else %}
+          <span>{{ (user.name or user.email)[0]|upper }}</span>
+        {% endif %}
+        <div>
+          <b>{{ user.role|capitalize }}</b>
+          <small>{{ user.email }}</small>
+        </div>
+      </div>
+    </header>
+
+    {% if is_admin %}
+      <section class="panel active" id="panel-students">
+        {% set students = data.users.values()|selectattr('role','equalto','student')|list %}
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">30 login kiritish</p>
+            <h2>O'quvchilar ro'yxati</h2>
+          </div>
+          <div class="counter">{{ students|length }} / 30</div>
+        </div>
+
+        <form action="{{ url_for('add_student') }}" method="post" class="inline-form glass">
+          <input type="text" name="name" placeholder="Ism familiya">
+          <input type="email" name="email" placeholder="student@email.com" required>
+          <button type="submit">Login qo'shish</button>
+        </form>
+
+        <form id="remove-students-form" action="{{ url_for('remove_students') }}" method="post"></form>
+        <button class="danger-button" type="submit" form="remove-students-form">Belgilangan o'quvchilarni chiqarish</button>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>O'quvchi</th>
+                <th>Chiqarish</th>
+                <th>Email</th>
+                <th>Dars ruxsati</th>
+                <th>Ochiq darslar</th>
+                <th>Ball</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for student in students %}
+                {% set py = student.permissions.get('python', {}).get('unlocked', 0) %}
+                {% set fe = student.permissions.get('frontend', {}).get('unlocked', 0) %}
+                {% set score = namespace(total=0, count=0) %}
+                {% for state in student.permissions.values() %}
+                  {% for grade in state.get('grades', {}).values() %}
+                    {% set score.total = score.total + grade|int %}
+                    {% set score.count = score.count + 1 %}
+                  {% endfor %}
+                {% endfor %}
+                <tr>
+                  <td>{{ student.name }}</td>
+                  <td><input class="check-cell" type="checkbox" name="emails" value="{{ student.email }}" form="remove-students-form"></td>
+                  <td>{{ student.email }}</td>
+                  <td>
+                    <form action="{{ url_for('set_access') }}" method="post" class="mini-form">
+                      <input type="hidden" name="email" value="{{ student.email }}">
+                      <button>Darslarga ruxsat</button>
+                    </form>
+                  </td>
+                  <td>Python: {{ py }} | Frontend: {{ fe }}</td>
+                  <td>{{ score.total }} / {{ score.count * 10 }}</td>
+                </tr>
+              {% else %}
+                <tr><td colspan="6" class="empty">Hali o'quvchi qo'shilmagan.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-homework">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Tekshirish va baholash</p>
+            <h2>Ko'rilgan darslar</h2>
+          </div>
+        </div>
+        <div class="homework-grid">
+          {% for hw in data.homework|sort(attribute='created_at', reverse=True) %}
+            <article class="homework-card {{ hw.status }}">
+              <div>
+                <b>{{ hw.name }}</b>
+                <small>{{ hw.email }}</small>
+              </div>
+              <p>{{ courses[hw.course_id].title }} - {{ hw.lesson_index }}-dars</p>
+              <p class="note">Darsni ko'rib bo'ldi — baho qo'ying</p>
+              {% if hw.status == 'checked' %}
+                <span class="status good">Tasdiqlandi: {{ hw.grade }}/10</span>
+              {% else %}
+                <form action="{{ url_for('grade_homework') }}" method="post" class="grade-form">
+                  <input type="hidden" name="homework_id" value="{{ hw.id }}">
+                  <input type="number" name="grade" min="1" max="10" placeholder="1-10" required>
+                  <button type="submit">Tasdiqlash</button>
+                </form>
+              {% endif %}
+            </article>
+          {% else %}
+            <div class="empty-card">Hali dars ko'rilganligi haqida xabar yo'q.</div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="panel" id="panel-donate">
+        <div class="section-head"><div><p class="eyebrow">Cheklar</p><h2>Donat</h2></div></div>
+        <div class="homework-grid">
+          {% for donation in data.donations|sort(attribute='created_at', reverse=True) %}
+            <article class="homework-card donation-admin-card">
+              <div>
+                <b>{{ donation.full_name }}</b>
+                <small>{{ donation.email }}</small>
+              </div>
+              <p>Summa: {{ donation.amount }} UZS</p>
+              {% if donation.note %}<p class="note">{{ donation.note }}</p>{% endif %}
+              <small>{{ donation.created_at }}</small>
+              <a class="file-link" href="{{ url_for('download_donation', donation_id=donation.id) }}">Chekni yuklash</a>
+              <form action="{{ url_for('delete_donation') }}" method="post" class="delete-message-form">
+                <input type="hidden" name="donation_id" value="{{ donation.id }}">
+                <button type="submit">O'chirish</button>
+              </form>
+            </article>
+          {% else %}
+            <div class="empty-card">Hali donat cheki kelmagan.</div>
+          {% endfor %}
+        </div>
+      </section>
+    {% else %}
+      <section class="panel active" id="panel-lessons">
+        <div class="courses-catalog" id="courses-catalog">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Video darslar</p>
+              <h2>Kurslar</h2>
+            </div>
+          </div>
+          <div class="course-grid">
+            {% for course in courses.values() %}
+              <button class="course-card" data-course="{{ course.id }}" type="button">
+                <span class="course-art {{ course.id }}"></span>
+                <b>{{ course.title }}</b>
+                <small>{{ course.subtitle }}</small>
+                <em>{{ course.lessons|length }} ta video</em>
+              </button>
+            {% endfor %}
+          </div>
+        </div>
+
+        {% for course in courses.values() %}
+          {% set state = user.permissions.get(course.id, {'unlocked': 0, 'progress': {}, 'grades': {}, 'homework': {}}) %}
+          <div class="lesson-board" id="course-{{ course.id }}" data-course-board="{{ course.id }}">
+            <div class="course-enter-head">
+              <button type="button" class="back-to-courses" data-back-courses>← Kurslarga qaytish</button>
+              <div>
+                <p class="eyebrow">Kurs ichida</p>
+                <h2>{{ course.title }}</h2>
+              </div>
+            </div>
+            <div class="video-stage">
+              <video controls controlsList="nodownload noremoteplayback" disablePictureInPicture oncontextmenu="return false" preload="metadata" data-course="{{ course.id }}" id="video-{{ course.id }}"></video>
+              <div class="video-meta">
+                <div>
+                  <p class="eyebrow">{{ course.title }}</p>
+                  <h3 id="title-{{ course.id }}">Darsni tanlang</h3>
+                </div>
+                <span id="progress-{{ course.id }}">Ko'rildi: 0%</span>
+              </div>
+              <div class="lesson-complete" id="homework-{{ course.id }}">
+                <input type="hidden" name="course_id" value="{{ course.id }}">
+                <input type="hidden" name="lesson_index" value="1" data-lesson-field>
+                <button type="button" data-notify-complete disabled>90% ko'rilgach xabar yuborish</button>
+                <small data-homework-status></small>
+              </div>
+            </div>
+            <div class="playlist">
+              {% for lesson in course.lessons %}
+                {% set idx = lesson.index|string %}
+                {% set progress = state.progress.get(idx, 0) %}
+                {% set hw_status = state.homework.get(idx, '') %}
+                {% set grade = state.grades.get(idx) %}
+                <button class="lesson-item {% if lesson.index > state.unlocked|int %}locked{% endif %}" data-course="{{ course.id }}" data-index="{{ lesson.index }}" data-title="{{ lesson.title }}" data-src="{{ url_for('video', course_id=course.id, filename=lesson.filename) }}" data-progress="{{ progress }}" data-homework="{{ hw_status }}" data-grade="{{ grade or '' }}" {% if lesson.index > state.unlocked|int %}disabled{% endif %}>
+                  <span>{{ "%02d"|format(lesson.index) }}</span>
+                  <b>{{ lesson.title }}</b>
+                  {% if lesson.index > state.unlocked|int %}
+                    <small>Yopiq</small>
+                  {% elif grade %}
+                    <small class="good">Baho: {{ grade }}/10</small>
+                  {% elif hw_status == 'pending' %}
+                    <small>Admin tasdiqlashi kutilmoqda</small>
+                  {% else %}
+                    <small>{{ progress|round|int }}% ko'rilgan</small>
+                  {% endif %}
+                </button>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </section>
+
+      <section class="panel" id="panel-ratings">
+        <div class="section-head"><div><p class="eyebrow">Reyting</p><h2>Baholar</h2></div></div>
+        <div class="rank-grid">
+          {% for row in rankings %}
+            <div class="rank-row {% if row.email == user.email %}me{% endif %}">
+              <span>{{ loop.index }}</span>
+              <b>{{ row.name }}</b>
+              <small>{{ row.percent }}%</small>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="panel" id="panel-donate">
+        <div class="donate-shell">
+          <div class="donate-box glass">
+            <p class="donate-badge">ONLINE TO'LOV</p>
+            <h2>Donat uchun to'lov</h2>
+            <p class="muted">Kartaga o'tkazma qilib, chekni yuklang</p>
+
+            <div class="bank-card">
+              <div>
+                <small>KARTA EGASI</small>
+                <b>{{ donate_card_owner }}</b>
+              </div>
+              <strong id="donate-card-number">{{ donate_card_number }}</strong>
+              <button type="button" class="copy-card-button" data-copy="{{ donate_card_number }}">Nusxalash</button>
+            </div>
+
+            <form action="{{ url_for('send_donation') }}" method="post" enctype="multipart/form-data" class="donate-form">
+              <label>Ism familiyangiz</label>
+              <input name="full_name" placeholder="Masalan: Asilbek Jumanov" required>
+              <label>To'langan summa (UZS)</label>
+              <input name="amount" inputmode="numeric" placeholder="Masalan: 35000" required>
+              <label>To'lov cheki</label>
+              <label class="receipt-drop">
+                <input type="file" name="receipt" accept="image/*,.pdf" required>
+                <span>Rasmni tanlang yoki bosing<br><small>PNG, JPG yoki PDF formatda</small></span>
+              </label>
+              <label>Izoh</label>
+              <textarea name="note" placeholder="Masalan: Python kursi uchun to'lov"></textarea>
+              <button type="submit">Yuborish</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    {% endif %}
+
+    <section class="panel" id="panel-chat">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Umumiy guruh</p>
+          <h2>Chat</h2>
+        </div>
+      </div>
+
+      <div class="chat-shell{% if is_admin %} is-admin{% endif %}">
+        <div class="chat-box">
+          <div class="messages" id="chat-messages">
+            {% for msg in data.chat %}
+              <article class="message {% if msg.email == user.email %}mine{% endif %} {% if msg.role == 'admin' %}from-admin{% endif %}" data-message-id="{{ msg.id }}">
+                <div class="message-avatar" aria-hidden="true">{{ (msg.name or msg.email or '?')[0]|upper }}</div>
+                <div class="message-body">
+                  <div class="message-meta">
+                    <b>{{ msg.name }}</b>
+                    {% if msg.role == 'admin' %}<span class="chat-role">Admin</span>{% endif %}
+                    <small>{{ msg.created_at.replace('T', ' ')[:16] }}</small>
+                  </div>
+                  <p>{{ msg.message }}</p>
+                </div>
+              </article>
+            {% else %}
+              <div class="chat-empty">
+                <strong>Chat hali bo'sh</strong>
+                <span>Birinchi xabarni yozib, suhbatni boshlang.</span>
+              </div>
+            {% endfor %}
+          </div>
+
+          {% if is_admin %}
+            <div class="chat-action-bar" id="chat-delete-bar" hidden>
+              <span class="chat-selected-label"><span data-selected-count>0</span> ta tanlandi</span>
+              <button type="button" class="chat-cancel-select" id="chat-cancel-select">Bekor</button>
+              <button type="button" class="chat-delete-selected" id="chat-delete-selected">O'chirish</button>
+            </div>
+          {% endif %}
+
+          <form action="{{ url_for('send_chat') }}" method="post" class="chat-form" id="chat-send-form">
+            <input name="message" id="chat-input" placeholder="Xabar yozing..." maxlength="600" autocomplete="off" required>
+            <button type="submit" class="chat-send-btn" aria-label="Yuborish" title="Yuborish">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3.4 20.6 21 12 3.4 3.4l.1 6.8L15 12 3.5 13.8z"></path>
+              </svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-profile">
+      <div class="section-head"><div><p class="eyebrow">Akkaunt</p><h2>Shaxsiy kabinet</h2></div></div>
+      <form action="{{ url_for('profile') }}" method="post" enctype="multipart/form-data" class="profile-form glass">
+        <div class="avatar-xl">
+          {% if user.avatar %}
+            <img src="{{ url_for('avatar', filename=user.avatar) }}" alt="">
+          {% else %}
+            <span>{{ (user.name or user.email)[0]|upper }}</span>
+          {% endif %}
+        </div>
+        <label>Ism familiya</label>
+        <input name="name" value="{{ user.name }}">
+        <label>Rasm</label>
+        <input type="file" name="avatar" accept="image/*">
+        <button>Saqlash</button>
+        <a class="logout-inline" href="{{ url_for('logout') }}">Akkauntdan chiqish</a>
+      </form>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

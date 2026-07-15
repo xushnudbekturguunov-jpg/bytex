@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ academy_name }} | Login</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body class="login-body">
+  <main class="login-shell">
+    <section class="brand-stage">
+      <div class="logo-orbit">
+        <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ academy_name }} logo">
+      </div>
+      <p class="eyebrow">Online kurs platformasi</p>
+      <h1>{{ academy_name }}</h1>
+      <p class="hero-copy">Python, Frontend, Koreys tili va Freelance darslari uchun yopiq, nazoratli, vazifa va baholash tizimli o‘quv muhiti.</p>
+      <div class="hero-metrics">
+        <span><b>63</b> video dars</span>
+        <span><b>30</b> login limiti</span>
+        <span><b>10</b> ballik baho</span>
+      </div>
+    </section>
+
+    <section class="login-panel">
+      <div class="panel-topline"></div>
+      <h2>Kirish</h2>
+      <p class="muted">Email va admin bergan parolni kiriting.</p>
+      {% if error %}
+        <div class="alert">{{ error }}</div>
+      {% endif %}
+      <form method="post" class="login-form">
+        <label>Email</label>
+        <input type="email" name="email" placeholder="email@example.com" required autofocus>
+        <label>Admin bergan parol</label>
+        <input type="password" name="password" placeholder="Parol" required>
+        <button type="submit">Kirish</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

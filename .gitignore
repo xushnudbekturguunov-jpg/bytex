@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.env
+.venv/
+venv/
+env/
+*.log
+.DS_Store
+Thumbs.db
+
+# Katta video fayllar — GitHub/Render free ga sig'maydi
+*.mp4
+*.mov
+*.avi
+*.mkv
+python darslik/
+frontet darslik/
+korres tili darslik/
+frelans darslik/
+vibe coding/
+CascadeProjects/
+
+# Lokal uploadlar
+uploads/*
+!uploads/.gitkeep

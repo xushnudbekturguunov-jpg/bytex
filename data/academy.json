@@ -1,0 +1,71 @@
+{
+  "users": {
+    "xushnudbekturguunov@gmail.com": {
+      "email": "xushnudbekturguunov@gmail.com",
+      "role": "admin",
+      "name": "Xushnudbek Turgunov",
+      "avatar": "avatar_966e06fa863f4333b164ed6908283653.jpg",
+      "joined_at": "2026-06-25T09:27:03",
+      "permissions": {}
+    },
+    "xushnudbek.fx@gmail.com": {
+      "email": "xushnudbek.fx@gmail.com",
+      "role": "student",
+      "name": "Xushnudbek Turgunov",
+      "avatar": "",
+      "joined_at": "2026-06-25T10:09:07",
+      "permissions": {
+        "python": {
+          "unlocked": 1,
+          "progress": {
+            "1": 70.42798649027044
+          },
+          "grades": {},
+          "homework": {}
+        },
+        "frontend": {
+          "unlocked": 2,
+          "progress": {
+            "1": 100.0
+          },
+          "grades": {
+            "1": 9
+          },
+          "homework": {
+            "1": "checked"
+          }
+        },
+        "korean": {
+          "unlocked": 1,
+          "progress": {},
+          "grades": {},
+          "homework": {}
+        },
+        "freelance": {
+          "unlocked": 1,
+          "progress": {},
+          "grades": {},
+          "homework": {}
+        }
+      }
+    }
+  },
+  "homework": [
+    {
+      "id": "a427bae82732433ea8447df999aea5f2",
+      "email": "xushnudbek.fx@gmail.com",
+      "name": "Xushnudbek Turgunov",
+      "course_id": "frontend",
+      "lesson_index": 1,
+      "status": "checked",
+      "grade": 9,
+      "note": "",
+      "file": "ddfb177edfe649e387990e429461ea82_3.png",
+      "original_name": "3.png",
+      "created_at": "2026-07-08T19:54:11",
+      "checked_at": "2026-07-08T19:55:19"
+    }
+  ],
+  "chat": [],
+  "donations": []
+}
